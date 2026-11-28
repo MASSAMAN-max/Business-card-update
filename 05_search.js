@@ -1,9 +1,9 @@
 /**
  * =====================================================================
- * 05_search.js：名刺の検索・検索結果・登録済みの名刺の表示
+ * 05_search.js：名刺の検索・最近の名刺・登録済みの名刺の表示
  * =====================================================================
  * 検索は、取得済みの一覧（allCardsCache）を画面側で絞り込む（サーバーには問い合わせない）。
- * 【依存】02_state.js、03_utils.js、04_api_auth.js、07_edit.js（showResultCard・fillCardForm）
+ * 【依存】01_config.js、02_state.js、03_utils.js、04_api_auth.js、07_edit.js（showResultCard・fillCardForm）
  */
 
 /** 会社名のプルダウンを、一覧から作り直す（重複なし・五十音順）。選択中の会社は保つ */
@@ -37,30 +37,22 @@ function getCardSearchText(card) {
   return card.__searchText;
 }
 
+/** 登録日時の新しい順に並べた、新しい配列を返す */
+function sortCardsNewestFirst(cards) {
+  return [...cards].sort((a, b) => String(b["登録日時"]).localeCompare(String(a["登録日時"])));
+}
+
 /** 会社名（完全一致）・キーワード（全項目の部分一致）で絞り込み、登録日時の新しい順に並べる */
 function filterCards(cards, company, keyword) {
   const normalizedKeyword = normalizeSearchText(keyword);
-  return cards
-    .filter(card => (!company || card["会社名"] === company)
-      && (!normalizedKeyword || getCardSearchText(card).includes(normalizedKeyword)))
-    .sort((a, b) => String(b["登録日時"]).localeCompare(String(a["登録日時"])));
+  return sortCardsNewestFirst(cards.filter(card =>
+    (!company || card["会社名"] === company)
+    && (!normalizedKeyword || getCardSearchText(card).includes(normalizedKeyword))));
 }
 
-window.executeSearch = function() {
-  const company = document.getElementById("searchCompany").value;
-  const keyword = document.getElementById("searchKeyword").value;
-  renderSearchResults(filterCards(allCardsCache, company, keyword));
-};
-
-function renderSearchResults(cards) {
-  const resultsDiv = document.getElementById("searchResults");
-  if (cards.length === 0) {
-    resultsDiv.innerHTML = '<div class="search-empty">該当する名刺が見つかりませんでした</div>';
-    return;
-  }
-
-  const shown = cards.slice(0, SEARCH_MAX_RESULTS);
-  resultsDiv.innerHTML = shown.map(card => `
+/** 名刺1件の一覧表示用HTML（検索結果・最近の名刺で共通） */
+function buildCardItemHtml(card) {
+  return `
     <div class="result-item" data-id="${escapeHtml(card["名刺ID"])}">
       <div class="item-name-row">
         <div class="item-name-left">
@@ -73,15 +65,62 @@ function renderSearchResults(cards) {
         <span class="item-company">${escapeHtml(card["会社名"] || "会社名なし")}</span>
         ${card["メールアドレス"] ? " ｜ " + escapeHtml(card["メールアドレス"]) : ""}
       </div>
-    </div>
-  `).join("") + (cards.length > SEARCH_MAX_RESULTS
-    ? `<div class="search-empty">先頭${SEARCH_MAX_RESULTS}件を表示しています（全${cards.length}件）。条件を絞り込んでください。</div>` : "");
+    </div>`;
 }
 
-// 検索結果は描画のたびに作り直すため、クリックは枠で1回だけ受け取る
-document.getElementById("searchResults").addEventListener("click", (e) => {
-  const item = e.target.closest("[data-id]");
-  if (item) openSavedCard(item.dataset.id);
+/**
+ * 検索を実行して、結果を表示する。
+ * @param {boolean} shouldScroll true のとき、結果の位置まで自動でスクロールする（検索ボタンを押したとき）。
+ *   保存後の結果の更新では false にする（画面が切り替わるときに、位置が飛ばないようにするため）
+ */
+function runSearch(shouldScroll) {
+  const company = document.getElementById("searchCompany").value;
+  const keyword = document.getElementById("searchKeyword").value;
+  renderSearchResults(filterCards(allCardsCache, company, keyword));
+  if (shouldScroll) {
+    document.getElementById("searchResultsWrapper").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+window.executeSearch = function() { runSearch(true); };
+
+/** 検索条件（会社名・キーワード）の位置まで、スクロールして戻る */
+window.scrollToSearchConditions = function() {
+  document.getElementById("searchPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
+function renderSearchResults(cards) {
+  const wrapper = document.getElementById("searchResultsWrapper");
+  const countEl = document.getElementById("searchCount");
+  const resultsDiv = document.getElementById("searchResults");
+  wrapper.style.display = "block";
+
+  if (cards.length === 0) {
+    countEl.textContent = "該当 0 件";
+    resultsDiv.innerHTML = '<div class="search-empty">該当する名刺が見つかりませんでした</div>';
+    return;
+  }
+
+  countEl.textContent = cards.length > SEARCH_MAX_RESULTS
+    ? `該当 ${cards.length} 件（先頭${SEARCH_MAX_RESULTS}件を表示）`
+    : `該当 ${cards.length} 件`;
+  resultsDiv.innerHTML = cards.slice(0, SEARCH_MAX_RESULTS).map(buildCardItemHtml).join("");
+}
+
+/** 最初の画面に、最近登録した名刺を表示する（すぐに開けるように。1件も無ければ非表示） */
+function renderRecentCards() {
+  const section = document.getElementById("recentSection");
+  const recent = sortCardsNewestFirst(allCardsCache.filter(card => card["名刺ID"])).slice(0, RECENT_CARDS_COUNT);
+  section.style.display = recent.length > 0 ? "block" : "none";
+  document.getElementById("recentList").innerHTML = recent.map(buildCardItemHtml).join("");
+}
+
+// 一覧は描画のたびに作り直すため、クリックは枠で1回だけ受け取る
+["searchResults", "recentList"].forEach(containerId => {
+  document.getElementById(containerId).addEventListener("click", (e) => {
+    const item = e.target.closest("[data-id]");
+    if (item) openSavedCard(item.dataset.id);
+  });
 });
 
 /** 登録済みの名刺を、編集画面に表示する */

@@ -45,6 +45,9 @@ const IMAGE_JPEG_QUALITY = 0.85;
 // 検索結果として一度に表示する最大件数
 const SEARCH_MAX_RESULTS = 100;
 
+// 最初の画面に表示する、最近登録した名刺の件数
+const RECENT_CARDS_COUNT = 5;
+
 // 名刺の項目名（シートのヘッダー名・GASとのやり取りの項目名）→ 入力欄のid。
 // 入力欄への反映・入力内容の取得の両方で、この対応表を使う
 const CARD_FIELD_INPUT_IDS = {

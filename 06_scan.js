@@ -5,6 +5,7 @@
  * 【流れ】画像を選ぶ → 縮小 → GASで解析（向き補正＋OCR）→ 座標でトリミング → 結果を入力欄へ表示
  *   ・向きの補正は、GAS側（Vercel の OSD API）が行う。補正したときだけ、補正後の画像が返ってくる。
  *   ・座標は、補正後の画像を基準にしているため、補正後の画像（無ければ縮小した画像）をトリミングする。
+ *   ・解析に失敗したときは、同じ画像で、もう一度解析できる（選び直さなくてよい）。
  * 【依存】02_state.js、03_utils.js、04_api_auth.js、07_edit.js（showResultCard・fillCardForm）
  */
 
@@ -24,25 +25,47 @@ function setScanBusy(isBusy) {
   });
 }
 
-window.processAndRun = async function(inputElement) {
-  if (isProcessing) return;
+window.processAndRun = function(inputElement) {
   const selectedFile = inputElement.files[0];
-  if (!selectedFile) return;
+  if (selectedFile) runAnalysis(selectedFile, "");
+};
 
+/**
+ * 画像を解析して、結果を画面に表示する。失敗したときは、同じ画像での再試行を選べる。
+ * @param {File} file 選んだ画像ファイル
+ * @param {string} compressed 縮小済みの画像（再試行のときだけ渡す。縮小をやり直さないため）
+ */
+async function runAnalysis(file, compressed) {
+  if (isProcessing) return;
   isProcessing = true;
   setScanBusy(true);
+
+  let image = compressed;
+  let failure = null;
   try {
-    const compressed = await compressImageFile(selectedFile);
-    // 解析は何も保存しないため、通信エラーのときは1回だけ再試行する
-    const result = await apiCall("analyzeCard", { fData: { base64: compressed } }, { retry: 1 });
-    await showAnalyzeResult(result, compressed);
+    if (!image) image = await compressImageFile(file);
+    // 解析は何も保存しないため、通信エラーのときは1回だけ自動で再試行する
+    const result = await apiCall("analyzeCard", { fData: { base64: image } }, { retry: 1 });
+    await showAnalyzeResult(result, image);
   } catch (e) {
-    showToast("解析エラー: " + e.message);
+    failure = e;
   } finally {
     isProcessing = false;
     setScanBusy(false);
   }
-};
+
+  if (failure) {
+    const answer = await Swal.fire({
+      icon: 'error',
+      title: '解析に失敗しました',
+      text: failure.message,
+      showCancelButton: true,
+      confirmButtonText: '🔄 同じ画像で再試行',
+      cancelButtonText: '閉じる'
+    });
+    if (answer.isConfirmed) await runAnalysis(file, image);
+  }
+}
 
 /** 解析結果を、トリミングして画面に表示する */
 async function showAnalyzeResult(result, compressedBase64) {

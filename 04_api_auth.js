@@ -154,6 +154,7 @@ async function initializeApp() {
     document.getElementById("userDisplayLabel").textContent = initialData.loginUser;
     allCardsCache = initialData.cards || [];
     renderCompanyOptions(); // 05_search.js
+    renderRecentCards();
 
     loader.style.display = "none";
     document.getElementById("mainApp").style.display = "block";
@@ -179,6 +180,7 @@ async function refreshCards() {
   const data = await apiCall("loadCards");
   allCardsCache = data.cards || [];
   renderCompanyOptions();
+  renderRecentCards();
 }
 
 // =====================================================================

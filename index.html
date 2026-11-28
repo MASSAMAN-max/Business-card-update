@@ -50,20 +50,29 @@
   </div>
 
   <div class="header">
-    <div class="logo-container"><div class="logo-dot"></div></div>
     <h1>名刺管理アプリ</h1>
   </div>
 
   <!-- スキャン・検索 -->
   <div class="card" id="uploadCard">
     <div class="action-grid">
-      <div class="select-card-btn" onclick="document.getElementById('cameraInput').click()"><span>📸</span>カメラで撮影</div>
-      <div class="select-card-btn" onclick="document.getElementById('fileInput').click()"><span>📁</span>ファイル選択</div>
+      <div class="select-card-btn btn-camera" onclick="document.getElementById('cameraInput').click()">
+        <span class="select-icon">📸</span><span class="select-label">カメラで撮影</span>
+      </div>
+      <div class="select-card-btn btn-file" onclick="document.getElementById('fileInput').click()">
+        <span class="select-icon">📁</span><span class="select-label">ファイル選択</span>
+      </div>
     </div>
     <div class="status-label" id="statusLabel">名刺を選択すると、即座にAI解析を開始します</div>
 
+    <!-- 最近登録した名刺（05_search.js の renderRecentCards）。1件も無いときは表示しない -->
+    <div id="recentSection" class="recent-section" style="display:none;">
+      <div class="recent-title">🕘 最近登録した名刺</div>
+      <div id="recentList" class="results-list"></div>
+    </div>
+
     <div class="search-toggle-wrapper">
-      <button class="btn btn-tonal btn-small" id="openSearchBtn" onclick="toggleSearchPanel()">🔍 登録済みの名刺を検索</button>
+      <button class="btn btn-search" id="openSearchBtn" onclick="toggleSearchPanel()">🔍 登録済みの名刺を検索</button>
     </div>
 
     <div id="searchPanel" class="search-panel">
@@ -78,7 +87,14 @@
         </div>
       </div>
       <button class="btn btn-filled" style="height:40px; margin-top:4px;" onclick="executeSearch()">検索する</button>
-      <div id="searchResults" class="results-list"></div>
+      <!-- 検索結果。先頭の「該当 N 件」の帯は、スクロールしても上に固定される（05_search.js） -->
+      <div id="searchResultsWrapper" class="results-wrapper" style="display:none;">
+        <div class="results-header">
+          <span id="searchCount"></span>
+          <button type="button" class="results-top-btn" onclick="scrollToSearchConditions()">↑ 検索条件へ</button>
+        </div>
+        <div id="searchResults" class="results-list"></div>
+      </div>
     </div>
 
     <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" onchange="processAndRun(this)">
@@ -92,11 +108,13 @@
   <!-- 解析結果・登録済みの名刺の編集（新規と編集で共通。違いは 07_edit.js の showResultCard） -->
   <div id="resultCard" style="display:none" class="card">
     <div id="previewContainer" class="result-preview-container">
-      <img id="preview" class="preview-img" alt="名刺画像">
+      <img id="preview" class="preview-img" alt="名刺画像" title="タップで拡大" onclick="openImageViewer()">
       <div id="previewNote" class="preview-note">AI自動トリミング済</div>
       <button id="rotateBtn" class="btn btn-tonal btn-small" style="margin-top:12px; font-size:12px;" onclick="rotateImage(90)">🔄 画像を90度回転</button>
     </div>
     <div class="registered-at">登録日時：<span id="date">--</span></div>
+    <!-- 電話・メール・地図・URLのワンタップ操作（07_edit.js）。値が入っている項目の分だけ表示される -->
+    <div id="quickActions" class="quick-actions"></div>
 
     <div class="form-grid" style="margin-top:24px;">
       <div class="field-wrapper"><input id="company"><label>会社名</label></div>
@@ -113,7 +131,7 @@
     </div>
 
     <button class="btn btn-filled" id="saveBtn" onclick="save()">名刺情報を保存</button>
-    <button class="btn btn-tonal" id="resetBtn" onclick="resetUI()">別の名刺をスキャン</button>
+    <button class="btn btn-tonal" id="resetBtn" onclick="confirmReset()">別の名刺をスキャン</button>
   </div>
 </div>
 

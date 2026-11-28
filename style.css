@@ -65,19 +65,6 @@ body {
   display: flex; flex-direction: column; align-items: center; gap: 12px;
   margin-bottom: 32px; text-align: center;
 }
-.header .logo-container {
-  display: flex; align-items: center; justify-content: center; width: 48px; height: 48px;
-  background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--shadow-md);
-  border: 1px solid rgba(0,0,0,0.03);
-}
-.header .logo-dot {
-  width: 14px; height: 14px; background-color: var(--accent); border-radius: 4px;
-  animation: pulse 2s infinite ease-in-out;
-}
-@keyframes pulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.15); opacity: 0.8; }
-}
 .header h1 { font-size: 24px; font-weight: 600; color: var(--text); margin: 0; letter-spacing: -0.5px; }
 
 /* ===== カード・ボタン ===== */
@@ -88,16 +75,19 @@ body {
 
 .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 8px; }
 .select-card-btn {
-  background: var(--surface); border: 1px solid var(--outline); border-radius: var(--radius-md);
-  padding: 28px 16px; text-align: center; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--text);
-  display: flex; flex-direction: column; align-items: center; gap: 10px;
-  transition: var(--transition); box-shadow: var(--shadow-sm);
+  border: 2px solid transparent; border-radius: var(--radius-md);
+  padding: 32px 12px; text-align: center; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  transition: var(--transition); box-shadow: var(--shadow-sm); -webkit-tap-highlight-color: transparent;
 }
-.select-card-btn:hover {
-  border-color: var(--outline-focus); background: var(--accent-tonal); color: var(--accent-on-tonal);
-  transform: translateY(-2px); box-shadow: var(--shadow-md);
-}
-.select-card-btn:active { transform: translateY(0); }
+.select-icon { font-size: 52px; line-height: 1; }
+.select-label { font-size: 19px; font-weight: 700; letter-spacing: 0.5px; }
+/* 色分け：カメラ＝薄い青、ファイル＝薄い緑 */
+.btn-camera { background: #e0f2fe; color: #075985; border-color: #7dd3fc; }
+.btn-camera:hover { background: #bae6fd; transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.btn-file { background: #dcfce7; color: #166534; border-color: #86efac; }
+.btn-file:hover { background: #bbf7d0; transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.select-card-btn:active { transform: translateY(0) scale(0.98); }
 
 .btn {
   font-family: inherit; font-weight: 600; font-size: 14px; letter-spacing: .2px;
@@ -113,6 +103,13 @@ body {
 .btn-tonal:hover { background-color: #e0e7ff; transform: translateY(-1px); }
 .btn-tonal:active { transform: translateY(0); }
 .btn-small { width: auto; height: 36px; padding: 0 16px; }
+/* 「登録済みの名刺を検索」ボタン：大きく、押しやすく */
+.btn-search {
+  height: 60px; font-size: 18px; margin-top: 20px;
+  background-color: var(--accent-tonal); color: var(--accent-on-tonal); border: 2px solid #c7d2fe;
+}
+.btn-search:hover { background-color: #e0e7ff; }
+.btn-search:active { transform: scale(0.98); }
 
 /* ===== 解析中の表示 ===== */
 .progress-container-wrapper { margin-top: 24px; display: none; }
@@ -181,7 +178,19 @@ textarea { min-height: 90px; resize: vertical; }
 .search-toggle-wrapper { margin-top: 16px; text-align: center; }
 .search-panel { display: none; margin-top: 24px; padding-top: 24px; border-top: 1px dashed var(--outline); animation: app-fade 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
 
-.results-list { margin-top: 20px; max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+/* 検索結果：内側のスクロール枠は使わず、ページ全体でスクロールする（最後まで見やすくするため） */
+.results-wrapper { margin-top: 20px; scroll-margin-top: 12px; }
+.results-header {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 4px; background: var(--surface); border-bottom: 2px solid var(--accent-tonal);
+  font-size: 15px; font-weight: 700; color: var(--accent-on-tonal);
+}
+.results-top-btn {
+  font-family: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; border: none; border-radius: 20px;
+  background: var(--accent-tonal); color: var(--accent-on-tonal); cursor: pointer; white-space: nowrap;
+}
+.results-top-btn:hover { background: #e0e7ff; }
+.results-list { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
 .result-item {
   padding: 14px; background: var(--bg); border: 1px solid var(--outline); border-radius: var(--radius-sm);
   cursor: pointer; transition: var(--transition); text-align: left;
@@ -209,3 +218,17 @@ textarea { min-height: 90px; resize: vertical; }
 }
 #initLoader p { margin: 0; color: var(--text-secondary); font-size: 16px; font-weight: 600; animation: pulse-text 2s ease-in-out infinite; }
 @keyframes pulse-text { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+
+/* ===== 名刺画像のタップ拡大・ワンタップ操作・最近の名刺 ===== */
+.preview-img { cursor: zoom-in; }
+
+.quick-actions { display: none; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+.quick-action {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; box-sizing: border-box;
+  border-radius: 24px; border: 1px solid #c7d2fe; background: var(--accent-tonal); color: var(--accent-on-tonal);
+  font-size: 14px; font-weight: 600; text-decoration: none; transition: var(--transition);
+}
+.quick-action:hover { background: #e0e7ff; }
+
+.recent-section { margin-top: 28px; }
+.recent-title { font-size: 14px; font-weight: 700; color: var(--text-secondary); margin-bottom: 10px; }

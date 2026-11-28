@@ -40,5 +40,8 @@ let currentCardId = "";
 // 保存する画像（トリミング済み）。新規では必須。登録済みの名刺では、空なら画像を変えない
 let finalBase64 = "";
 
+// 入力欄を画面へ反映した時点の内容（JSON）。「変更があるか」の判定に使う（07_edit.js）
+let formSnapshot = "";
+
 let isProcessing = false; // 解析中
 let isSaving = false;     // 保存中
