@@ -27,6 +27,7 @@ window.toggleSearchPanel = function() {
   const willOpen = !isSearchPanelOpen();
   panel.style.display = willOpen ? "block" : "none";
   btn.innerText = willOpen ? "🔼 検索パネルを閉じる" : "🔍 登録済みの名刺を検索";
+  if (willOpen) scrollToSearchConditions(); // 開いたことが分かるよう、パネルの位置まで下へスクロールする
 };
 
 /** 検索の対象文字列（全項目を正規化して連結したもの）。名刺ごとに1回だけ作って使い回す */
@@ -59,7 +60,6 @@ function buildCardItemHtml(card) {
           <div class="item-name">${escapeHtml(card["氏名"] || "氏名なし")}</div>
           ${card["携帯番号"] ? `<div class="item-mobile">${escapeHtml(card["携帯番号"])}</div>` : ""}
         </div>
-        ${card["登録日時"] ? `<div class="item-date">📅 ${escapeHtml(card["登録日時"])}</div>` : ""}
       </div>
       <div class="item-sub">
         <span class="item-company">${escapeHtml(card["会社名"] || "会社名なし")}</span>
